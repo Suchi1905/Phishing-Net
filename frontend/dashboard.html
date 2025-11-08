@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>PhishNet AI - Live Honeytrap Dashboard</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: 'Segoe UI', system-ui, sans-serif;
+			background: #000;
+			color: #fff;
+			min-height: 100vh;
+			padding: 20px;
+		}
+
+		.dashboard {
+			max-width: 1400px;
+			margin: 0 auto;
+		}
+
+		.header {
+			text-align: center;
+			margin-bottom: 30px;
+			animation: glow 2s ease-in-out infinite;
+		}
+
+		@keyframes glow {
+			0%, 100% { text-shadow: 0 0 20px rgba(255,255,255,0.5); }
+			50% { text-shadow: 0 0 40px rgba(255,255,255,0.8); }
+		}
+
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+			gap: 20px;
+			margin-bottom: 30px;
+		}
+
+		.stat-card {
+			background: rgba(255,255,255,0.1);
+			backdrop-filter: blur(10px);
+			padding: 20px;
+			border-radius: 15px;
+			border: 1px solid rgba(255,255,255,0.2);
+			animation: slideIn 0.5s ease-out;
+		}
+
+		@keyframes slideIn {
+			from { transform: translateY(20px); opacity: 0; }
+			to { transform: translateY(0); opacity: 1; }
+		}
+
+		.stat-value {
+			font-size: 2.5em;
+			font-weight: bold;
+			color: #fff;
+			text-shadow: none;
+		}
+
+		.active-sessions {
+			background: rgba(0,0,0,0.3);
+			border-radius: 20px;
+			padding: 20px;
+			margin-bottom: 30px;
+		}
+
+		.session-card {
+			background: rgba(255,255,255,0.1);
+			margin: 15px 0;
+			padding: 20px;
+			border-radius: 10px;
+			border-left: 4px solid #00ff00;
+			position: relative;
+			overflow: hidden;
+		}
+
+		.session-card.active::before {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: -100%;
+			width: 100%;
+			height: 100%;
+			background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+		}
+
+		@keyframes sweep {
+			to { left: 100%; }
+		}
+
+		.chat-window {
+			background: rgba(0,0,0,0.5);
+			border-radius: 10px;
+			padding: 15px;
+			height: 300px;
+			overflow-y: auto;
+			margin-top: 10px;
+			font-family: 'Courier New', monospace;
+		}
+
+		.chat-message {
+			margin: 10px 0;
+			padding: 8px 12px;
+			border-radius: 8px;
+			animation: fadeIn 0.3s;
+		}
+
+		@keyframes fadeIn {
+			from { opacity: 0; transform: translateX(-20px); }
+			to { opacity: 1; transform: translateX(0); }
+		}
+
+		.chat-message.ai {
+			background: rgba(0,255,0,0.2);
+			margin-right: 20%;
+		}
+
+		.chat-message.scammer {
+			background: rgba(255,0,0,0.2);
+			margin-left: 20%;
+			text-align: right;
+		}
+
+		.intelligence-feed {
+			background: rgba(255,215,0,0.1);
+			border: 2px solid #ffd700;
+			border-radius: 10px;
+			padding: 15px;
+			margin-top: 20px;
+		}
+
+		.intelligence-item {
+			background: rgba(0,0,0,0.3);
+			padding: 10px;
+			margin: 10px 0;
+			border-radius: 5px;
+			display: flex;
+			align-items: center;
+		}
+
+		.intelligence-icon {
+			font-size: 2em;
+			margin-right: 15px;
+		}
+
+		.pulse {
+			animation: pulse 1s infinite;
+		}
+
+		@keyframes pulse {
+			0%, 100% { transform: scale(1); }
+			50% { transform: scale(1.1); }
+		}
+
+		.action-buttons {
+			display: flex;
+			gap: 10px;
+			margin-top: 20px;
+		}
+
+		.btn {
+			padding: 12px 30px;
+			background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+			border: none;
+			border-radius: 25px;
+			color: white;
+			font-weight: bold;
+			cursor: pointer;
+			transition: all 0.3s;
+		}
+
+		.btn:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+		}
+
+		.matrix-rain {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			opacity: 0.25;
+			z-index: -1;
+		}
+	</style>
+</head>
+<body>
+	<canvas class="matrix-rain" id="matrix"></canvas>
+
+	<div class="dashboard">
+		<div class="header">
+			<h1>🎭 PhishNet AI - Live Honeytrap Operations</h1>
+			<p>Wasting scammers' time while gathering intelligence</p>
+		</div>
+
+		<div class="stats-grid">
+			<div class="stat-card">
+				<div class="stat-label">Active Honeytraps</div>
+				<div class="stat-value pulse" id="active-count">0</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-label">Time Wasted</div>
+				<div class="stat-value" id="time-wasted">0m</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-label">Intelligence Gathered</div>
+				<div class="stat-value" id="intel-count">0</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-label">Scammer Frustration</div>
+				<div class="stat-value" id="frustration">😊</div>
+			</div>
+		</div>
+
+		<div class="active-sessions" id="sessions-container">
+			<h2>🔴 Live Sessions</h2>
+			<!-- Sessions will be added here dynamically -->
+		</div>
+
+		<div class="action-buttons">
+			<button class="btn" onclick="deployNewHoneytrap()">
+				🚀 Deploy New Honeytrap
+			</button>
+			<button class="btn" onclick="exportIntelligence()">
+				📊 Export Intelligence Report
+			</button>
+		</div>
+	</div>
+
+	<script>
+		// WebSocket connection for real-time updates
+		const ws = new WebSocket('ws://localhost:8000/ws');
+
+		let activeSessions = {};
+		let totalTimeWasted = 0;
+		let totalIntelligence = 0;
+
+		ws.onmessage = function(event) {
+			const data = JSON.parse(event.data);
+			handleUpdate(data);
+		};
+
+		function handleUpdate(data) {
+			console.log('Update received:', data);
+
+			switch(data.type) {
+				case 'new_session':
+					addNewSession(data);
+					break;
+				case 'status_update':
+					updateSessionStatus(data);
+					break;
+				case 'form_fill':
+					addFormFillAction(data);
+					break;
+				case 'chat_message':
+					addChatMessage(data);
+					break;
+				case 'intelligence':
+					addIntelligence(data);
+					break;
+				case 'mission_complete':
+					completeSession(data);
+					break;
+			}
+
+			updateStats();
+		}
+
+		function addNewSession(data) {
+			const container = document.getElementById('sessions-container');
+			const sessionDiv = document.createElement('div');
+			sessionDiv.className = 'session-card active';
+			sessionDiv.id = `session-${data.session_id}`;
+
+			sessionDiv.innerHTML = `
+				<h3>🎯 Session: ${data.session_id.substring(0, 8)}</h3>
+				<p>Target: ${data.url}</p>
+				<p>Status: <span class="status">Initializing...</span></p>
+				<p>Persona: <span class="persona">Selecting...</span></p>
+				<div class="chat-window" id="chat-${data.session_id}"></div>
+				<div class="intelligence-feed" id="intel-${data.session_id}">
+					<h4>🔍 Intelligence Gathered</h4>
+				</div>
+			`;
+
+			container.appendChild(sessionDiv);
+
+			activeSessions[data.session_id] = {
+				startTime: Date.now(),
+				status: 'active'
+			};
+
+			document.getElementById('active-count').textContent = 
+				Object.keys(activeSessions).length;
+		}
+
+		function updateSessionStatus(data) {
+			const card = document.getElementById(`session-${data.session_id}`);
+			if (card) {
+				const statusEl = card.querySelector('.status');
+				const personaEl = card.querySelector('.persona');
+				if (statusEl && data.status) statusEl.textContent = data.status;
+				if (personaEl && data.persona) personaEl.textContent = data.persona;
+			}
+		}
+
+		function addFormFillAction(data) {
+			const chatWindow = document.getElementById(`chat-${data.session_id}`);
+			if (chatWindow) {
+				const message = document.createElement('div');
+				message.className = 'chat-message ai';
+				message.textContent = `🤖 Filled field: ${data.field} -> ${data.fake_data}`;
+				chatWindow.appendChild(message);
+				chatWindow.scrollTop = chatWindow.scrollHeight;
+			}
+		}
+
+		function addChatMessage(data) {
+			const chatWindow = document.getElementById(`chat-${data.session_id}`);
+			if (chatWindow) {
+				const message = document.createElement('div');
+				message.className = `chat-message ${data.sender}`;
+				message.textContent = `${data.sender === 'ai' ? '🤖' : '😈'} ${data.message}`;
+				chatWindow.appendChild(message);
+				chatWindow.scrollTop = chatWindow.scrollHeight;
+			}
+		}
+
+		function addIntelligence(data) {
+			const intelFeed = document.getElementById(`intel-${data.session_id}`);
+			if (intelFeed) {
+				const item = document.createElement('div');
+				item.className = 'intelligence-item';
+				item.innerHTML = `
+					<span class="intelligence-icon">💎</span>
+					<div>
+						<strong>${data.finding}</strong><br>
+						<code>${data.data}</code>
+					</div>
+				`;
+				intelFeed.appendChild(item);
+				totalIntelligence++;
+				document.getElementById('intel-count').textContent = totalIntelligence;
+			}
+		}
+
+		function completeSession(data) {
+			const card = document.getElementById(`session-${data.session_id}`);
+			if (card) {
+				card.classList.remove('active');
+			}
+			if (activeSessions[data.session_id]) {
+				activeSessions[data.session_id].status = 'completed';
+			}
+		}
+
+		function updateStats() {
+			// Update time wasted
+			let totalTime = 0;
+			for (let sessionId in activeSessions) {
+				if (activeSessions[sessionId].status === 'active') {
+					const elapsed = Date.now() - activeSessions[sessionId].startTime;
+					totalTime += elapsed;
+				}
+			}
+
+			const minutes = Math.floor(totalTime / 60000);
+			const seconds = Math.floor((totalTime % 60000) / 1000);
+			document.getElementById('time-wasted').textContent = `${minutes}m ${seconds}s`;
+
+			// Update frustration level
+			const frustrationEmojis = ['😊', '😐', '😤', '😡', '🤬'];
+			const frustrationLevel = Math.min(
+				Math.floor(totalTime / 30000), 
+				frustrationEmojis.length - 1
+			);
+			document.getElementById('frustration').textContent = frustrationEmojis[frustrationLevel];
+		}
+
+		function deployNewHoneytrap() {
+			const url = prompt('Enter suspicious URL:');
+			if (url) {
+				fetch('http://localhost:8000/api/report-phishing', {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify({url: url})
+				})
+				.then(response => response.json())
+				.then(data => {
+					console.log('Honeytrap deployed:', data);
+				});
+			}
+		}
+
+		function exportIntelligence() {
+			// Create a comprehensive report
+			const report = {
+				timestamp: new Date().toISOString(),
+				total_sessions: Object.keys(activeSessions).length,
+				time_wasted_minutes: totalTimeWasted / 60000,
+				intelligence_items: totalIntelligence,
+				sessions: activeSessions
+			};
+
+			const blob = new Blob([JSON.stringify(report, null, 2)], 
+								 {type: 'application/json'});
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `phishnet-report-${Date.now()}.json`;
+			a.click();
+		}
+
+		// Matrix rain effect for extra coolness
+		const canvas = document.getElementById('matrix');
+		const ctx = canvas.getContext('2d');
+
+		canvas.width = window.innerWidth;
+		canvas.height = window.innerHeight;
+
+		const matrix = "PHISHNETAI01";
+		const matrixArray = matrix.split("");
+		const fontSize = 14;
+		const columns = canvas.width / fontSize;
+		const drops = [];
+
+		for(let x = 0; x < columns; x++) {
+			drops[x] = 1;
+		}
+
+		function drawMatrix() {
+			ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+			ctx.fillStyle = '#0F0';
+			ctx.font = fontSize + 'px monospace';
+
+			for(let i = 0; i < drops.length; i++) {
+				const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+				ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+				if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+					drops[i] = 0;
+				}
+				drops[i]++;
+			}
+		}
+
+		setInterval(drawMatrix, 35);
+
+		// Update stats every second
+		setInterval(updateStats, 1000);
+	</script>
+</body>
+</html>
+
+
+
